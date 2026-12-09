@@ -1,0 +1,85 @@
+{
+  "desk": {
+    "hash": "34a1d3fdf937c276509eaec35578305645869c17f5caa6ae2e7f0a934047d03e",
+    "merchant": "Northline Electronics",
+    "number": "NL-1042",
+    "date": "2026-09-18",
+    "currency": "INR",
+    "items": [
+      {
+        "name": "27-inch QHD display",
+        "quantity": 1,
+        "amount": "18500.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "27-inch QHD display    1    18500.00"
+      },
+      {
+        "name": "Wireless keyboard",
+        "quantity": 1,
+        "amount": "2850.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "Wireless keyboard    1    2850.00"
+      },
+      {
+        "name": "USB-C travel dock",
+        "quantity": 1,
+        "amount": "4250.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "USB-C travel dock    1    4250.00"
+      }
+    ]
+  },
+  "camera": {
+    "hash": "14262c1ca9025e2f229509834e352383aca26af6f8166dcc925b7245bea1972a",
+    "merchant": "Fieldwork Camera Co.",
+    "number": "FW-2081",
+    "date": "2026-10-06",
+    "currency": "INR",
+    "items": [
+      {
+        "name": "Mirrorless camera body",
+        "quantity": 1,
+        "amount": "52000.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "Mirrorless camera body    1    52000.00"
+      },
+      {
+        "name": "35mm prime lens",
+        "quantity": 1,
+        "amount": "14500.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "35mm prime lens    1    14500.00"
+      }
+    ]
+  },
+  "audio": {
+    "hash": "64d63cff8778575d899f6208677dd9a719b2ff542b11f376d827e55019659582",
+    "merchant": "Studio Supply",
+    "number": "ST-3170",
+    "date": "2026-11-11",
+    "currency": "INR",
+    "items": [
+      {
+        "name": "Wireless over-ear headphones",
+        "quantity": 1,
+        "amount": "7900.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "Wireless over-ear headphones    1    7900.00"
+      },
+      {
+        "name": "Desktop microphone",
+        "quantity": 1,
+        "amount": "4250.00",
+        "serial": "",
+        "page": 1,
+        "evidence": "Desktop microphone    1    4250.00"
+      }
+    ]
+  }
+}
