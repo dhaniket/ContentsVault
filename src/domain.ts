@@ -26,6 +26,10 @@ export type Receipt = Fields & {
     version: number;
     source: Fields;
     vector?: number[];
+    sha256?: string;
+    deletedAt?: string;
+    history?: {version:number; savedAt:string; fields:Fields}[];
+    updatedAt?: string;
 };
 export const blankItem = (): Item => ({ name: '', quantity: null, amount: '', serial: '', page: null, evidence: '' });
 export const blank = (): Fields => ({ merchant: '', number: '', date: '', currency: '', items: [blankItem()] });
