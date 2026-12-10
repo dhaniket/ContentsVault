@@ -1,1 +1,12 @@
-{"fields":[{"type":"vector","path":"vector","numDimensions":1536,"similarity":"cosine"},{"type":"filter","path":"owner"},{"type":"filter","path":"status"}]}
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "vector",
+      "numDimensions": 1536,
+      "similarity": "cosine"
+    },
+    { "type": "filter", "path": "owner" },
+    { "type": "filter", "path": "status" }
+  ]
+}

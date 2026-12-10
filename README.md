@@ -49,7 +49,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Explore sample 
 
 Local search uses keywords and synonyms, not live Azure OpenAI. Automatic extraction for arbitrary uploaded files depends on available local extraction tools or configured cloud services; manual review and entry remain available.
 
-## Run with Docker
+## Run with Docker — standalone local mode
 
 Build the image from the repository root:
 
@@ -59,7 +59,7 @@ docker volume create contentsvault-data
 docker run -d --name contentsvault -p 127.0.0.1:8080:8080 -e VAULT_MODE=local -e VAULT_DATA=/app/data -v contentsvault-data:/app/data contentsvault:v2
 ```
 
-Open [http://localhost:8080](http://localhost:8080). The image defaults to cloud mode, overridden here at runtime. The named volume persists accounts, records and original files independently of the container. The runtime uses the non-root `node` account; the updated Dockerfile prepares `/app/data` with appropriate ownership for a fresh named volume.
+Open [http://localhost:8080](http://localhost:8080). The image is configured for cloud mode by default, overridden here at runtime. The named volume persists accounts, records and original files independently of the container. The runtime uses the non-root `node` account; the updated Dockerfile prepares `/app/data` with appropriate ownership for a fresh named volume.
 
 Check liveness, readiness and logs:
 
@@ -177,14 +177,118 @@ The existing synchronous API is preserved for compatibility. The redesigned UI u
 
 State-changing requests require the exact configured origin (or the local request host in local mode). Session cookies are HttpOnly and SameSite=Strict, with Secure enabled in cloud mode.
 
-## Cloud setup (optional, may incur charges)
+## Cloud mode — local HTTPS with Docker Compose
 
-1. Create a MongoDB Atlas database and private database user. Use the `contentsvault` database and `receipts` collection. Configure network access only for the intended host.
-2. Create a Vector Search index named `receipt_vector` using [cloud/vector-index.json](cloud/vector-index.json). It requires the `vector` field with 1536 dimensions and filter fields `owner` and `status`. Wait for the index to become queryable.
-3. Provision a private Azure Blob Storage container, Azure Document Intelligence resource, and Azure OpenAI resource with a 1536-dimensional embedding deployment and a chat deployment supporting JSON object output.
-4. In your private `.env`, set `VAULT_MODE=cloud`, your actual `MONGODB_URI`, `AZURE_STORAGE_CONNECTION_STRING`, document/AI endpoint and key variables, `EMBED_DEPLOYMENT`, and `CHAT_DEPLOYMENT`. Set `APP_ORIGIN` to the exact HTTPS origin without a trailing slash. `APP_ORIGIN` is mandatory in cloud mode; a plain `http://localhost` URL is not sufficient.
-5. Install cloud dependencies with `npm install --prefix cloud`. Rebuild the frontend if needed and run `npm start` behind an HTTPS reverse proxy. Alternatively build `docker build -t contentsvault .` and supply the environment at runtime, not at image build time. Example: `docker run --env-file .env -e HOST=0.0.0.0 -e PORT=8080 -p 127.0.0.1:8080:8080 contentsvault` behind your HTTPS proxy.
-6. Verify actual document extraction, embedding/index readiness, owner isolation across two accounts, search citations, editing/deletion, and the fallback path before making a public demo available. Do not use real confidential receipts for a public demo.
+The full Azure-integrated application runs locally in Docker; no public hosting or purchased domain is required. Caddy terminates HTTPS and forwards requests to the Node.js backend over the private Compose network. MongoDB Atlas and Azure services remain remote dependencies and may incur usage charges.
+
+### Provision cloud resources
+
+1. Create a MongoDB Atlas database (`contentsvault`) and collection (`receipts`). Configure a database user and allow access from the intended client IP.
+2. Create a **Vector Search** index named `receipt_vector`, using bring-your-own embeddings and [cloud/vector-index.json](cloud/vector-index.json). The index uses `vector` (1536 dimensions, cosine similarity) and filters on `owner` and `status`. Wait until it is queryable.
+3. Create an Azure Storage account with a private blob container named `receipts`, an Azure Document Intelligence resource (F0 is suitable for limited testing), and an Azure OpenAI resource.
+4. Deploy `text-embedding-3-small` and `gpt-4.1-mini` (or compatible deployments with the same embedding dimensions and JSON object output support). Use consumption-based deployment types rather than provisioned capacity for development.
+5. Configure network access for your development machine and retain the actual endpoints and credentials privately.
+
+### Configure environment variables
+
+Copy `.env.example` to `.env` if it does not already exist. Fill in the following cloud settings using your own credentials and deployment names. The Compose file overrides the local host, port, mode and origin settings at runtime.
+
+```dotenv
+MONGODB_URI=YOUR_MONGODB_CONNECTION_STRING
+MONGODB_DATABASE=contentsvault
+AZURE_STORAGE_CONNECTION_STRING=YOUR_STORAGE_CONNECTION_STRING
+BLOB_CONTAINER=receipts
+DOCUMENT_ENDPOINT=https://YOUR-DOCUMENT-RESOURCE.cognitiveservices.azure.com
+DOCUMENT_KEY=YOUR_DOCUMENT_KEY
+AI_ENDPOINT=https://YOUR-OPENAI-RESOURCE.openai.azure.com
+AI_KEY=YOUR_OPENAI_KEY
+EMBED_DEPLOYMENT=text-embedding-3-small
+CHAT_DEPLOYMENT=gpt-4.1-mini
+```
+
+Do not put secrets in the Dockerfile, Compose file or Git. Cloud mode requires an exact HTTPS `APP_ORIGIN` with no trailing slash.
+
+### Start the application
+
+The root `compose.cloud.yaml` uses the following configuration:
+
+```yaml
+services:
+  app:
+    build: .
+    image: contentsvault:v2
+    env_file:
+      - .env
+    environment:
+      VAULT_MODE: cloud
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      APP_ORIGIN: "https://localhost:8443"
+    expose:
+      - "8080"
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - app
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:
+```
+
+The root `Caddyfile` contains:
+
+```caddyfile
+https://localhost:8443 {
+    tls internal
+    reverse_proxy app:8080
+}
+```
+
+Start the containers:
+
+```powershell
+docker compose -f compose.cloud.yaml up -d --build
+docker compose -f compose.cloud.yaml ps
+docker compose -f compose.cloud.yaml logs --tail=100 app
+```
+
+### Trust the local certificate (Windows)
+
+On first setup, export the root certificate from your own Caddy container and add it to the current user's trusted root store. Only trust a certificate you generated and control. Keep the Caddy CA private key in its Docker volume; never export or publish it.
+
+```powershell
+docker compose -f compose.cloud.yaml cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-local-root.crt
+certutil -user -addstore Root .\caddy-local-root.crt
+```
+
+Restart the browser if needed and open [https://localhost:8443](https://localhost:8443). Check `/healthz` and `/readyz`. Exclude `caddy-local-root.crt` from Git. Remove the local CA from the Windows trust store when no longer needed.
+
+If Caddy returns HTTP 502, verify the backend's effective configuration and logs:
+
+```powershell
+docker compose -f compose.cloud.yaml exec app printenv HOST PORT VAULT_MODE APP_ORIGIN
+docker compose -f compose.cloud.yaml logs --tail=100 app
+```
+
+The backend must listen on `0.0.0.0:8080` in cloud mode. Compose's explicit `environment` settings override local defaults in `.env`.
+
+### Verify the complete workflow
+
+Register a test account, upload a synthetic receipt, verify the original in Blob Storage, review automatically extracted fields, and confirm the record. Inspect the persisted record and 1536-dimensional vector in MongoDB Compass. Test semantic retrieval, grounded answers, source references and an unanswerable question. Inspect logs for unexpected fallback or API failures; a successful answer alone does not establish vector retrieval success. Document Intelligence F0 has tighter input limits than the application (use a file under 4 MB and at most two pages for initial testing).
+
+Stop the local demo when finished:
+
+```powershell
+docker compose -f compose.cloud.yaml down
+```
+
+This preserves remote data and the Caddy certificate volumes. It does not delete Azure resources or stop all potential cloud charges. Local mode remains available without cloud credentials. No public application deployment is required for this project.
 
 ## Testing and verification
 
@@ -205,7 +309,9 @@ The automated suite contains 16 tests, covering local retrieval, authentication,
 | Local retrieval evaluation | Completed (20 synthetic queries) |
 | Docker image build and execution | Passed |
 | Named-volume persistence and fresh-volume permissions | Passed in local testing |
-| Live Azure extraction, Atlas vector search and cloud deployment | Pending |
+| Local HTTPS / Caddy setup | Configured; HTTPS connection observed |
+| Live Azure extraction, Blob persistence, Atlas vector retrieval and RAG | Manual verification steps provided; detailed live results not recorded |
+| Public cloud application deployment | Not planned; local Docker demo |
 
 The retrieval evaluation uses a small fictional receipt catalog, not production traffic. Automated tests use local persistence and mocked cloud responses; they do not establish real-cloud correctness or production performance.
 
@@ -215,7 +321,7 @@ An optional comparison of receipt-level versus item-level embeddings can be run 
 npm run eval -- --cloud-compare
 ```
 
-This sends fictional sample data to the configured Azure embedding deployment and may incur charges. The production index remains receipt-level. Live cloud validation is a separate step.
+This sends fictional sample data to the configured Azure embedding deployment and may incur charges. The production index remains receipt-level. Live cloud validation is a separate manual workflow described above.
 
 ## Repository structure
 
@@ -239,6 +345,9 @@ web/
 public/                     HTML, CSS, prebuilt frontend bundle
 examples/                   Fictional demo invoices and transcriptions
 cloud/                      Cloud dependencies and Atlas vector-index config
+Caddyfile                   Local HTTPS reverse proxy configuration
+compose.cloud.yaml          Cloud-mode Docker Compose configuration
+Dockerfile                  Multi-stage application image
 scripts/                    Build and retrieval evaluation
 tests/                      Original and expanded regression tests
 ```
@@ -257,4 +366,4 @@ tests/                      Original and expanded regression tests
 
 ## Security
 
-Never commit `.env`, `.vault/`, database connection strings, storage credentials or AI keys. `.env.example` contains placeholders only. Before publishing, review repository history for private receipts and secrets. A CI/CD workflow is not currently configured; automated checks can be run locally using the commands above.
+Never commit `.env`, `.vault/`, `caddy-local-root.crt`, database connection strings, storage credentials or AI keys. `.env.example` contains placeholders only. Before publishing, review repository history for private receipts and secrets. A CI/CD workflow is not currently configured; automated checks can be run locally using the commands above.
