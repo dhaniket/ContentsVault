@@ -1,33 +1,84 @@
-# ContentsVault V2 — Dashboard Edition
+# ContentsVault
 
-A private proof-of-purchase archive. Upload a receipt or invoice, review the extracted line items, confirm the purchase, and retrieve it later by natural-language query or invoice number. Open the cited original or export an evidence pack containing the chosen items and complete original document.
+**A private, AI-powered proof-of-purchase vault with document extraction, hybrid retrieval and source-grounded answers.**
 
-This edition introduces a navy/blue dashboard, sidebar navigation, document library, item-level purchase archive and dedicated search workspace. It retains the existing React/TypeScript and Node.js stack and the cloud/local storage modes. No GitHub Actions workflow is included.
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB) ![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## Quick start on Windows
+ContentsVault helps users organise receipts and invoices, verify individual purchases and retrieve proof of purchase without remembering filenames or exact product descriptions. Ask a natural-language question, inspect the matching evidence and open the original document or export an evidence pack.
 
-Requirements: Node.js **24.12 or newer** (the existing Node 24 installation is suitable). Extract the archive into a new folder rather than replacing V1. The prebuilt React bundle is included; no cloud credentials are needed for the local sample.
+It is designed for personal record keeping, warranty claims, purchase verification and insurance documentation. The application supports a self-contained local mode and an optional cloud mode integrating Azure AI services and MongoDB Atlas.
+
+## Key features
+
+- **Document workspace:** responsive dashboard, drag-and-drop upload, document preview, background processing and status tracking.
+- **Purchase archive:** verified line items, pagination, search, filters, sorting and date ranges.
+- **Human-in-the-loop extraction:** review and correct extracted fields before indexing purchases for retrieval.
+- **Hybrid retrieval and RAG:** invoice lookup, keyword search, vector similarity, ranked candidate fusion and source-linked answers in cloud mode.
+- **Evidence export:** download selected purchase details alongside the original document in a ZIP archive.
+- **Data integrity:** SHA-256 duplicate detection, optimistic concurrency control, bounded revision history and retryable deletion cleanup.
+- **Account security:** persistent sessions, owner-scoped access and single-use recovery codes.
+- **Operational tooling:** structured logs, health/readiness endpoints, automated tests and Docker packaging.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, CSS, hash-based navigation |
+| Backend | Node.js 24, TypeScript, native HTTP REST API |
+| Local persistence | JSON snapshots and original document files |
+| Cloud persistence | MongoDB Atlas, Azure Blob Storage |
+| Document extraction | Azure Document Intelligence; optional local PDF/OCR tools |
+| AI and retrieval | Azure OpenAI, 1,536-dimensional embeddings, Atlas Vector Search, hybrid ranking |
+| Build and quality | esbuild, TypeScript compiler, Node.js test runner |
+| Packaging | Multi-stage Docker build, non-root runtime |
+
+## Quick start
+
+**Requirements:** Git, Node.js 24.12 or newer, npm. Docker Desktop is optional.
 
 ```powershell
+git clone https://github.com/dhaniket/ContentsVault.git
+cd ContentsVault
 Copy-Item .env.example .env
-npm start
-```
-
-Open **http://127.0.0.1:4173** and select **Explore sample vault**. This edition uses local storage by default, and the `.env.example` is configured accordingly. Never publish `.env` or `.vault/`. Do not copy an existing cloud `.env` unless intentionally configuring cloud mode.
-
-To develop and rebuild from source:
-
-```powershell
 npm ci
-npm run check
-npm test
 npm run build
 npm start
 ```
 
-The lockfile retains the original dependency versions. The included prebuilt bundle was generated from the original licensed vendor code and the updated TypeScript sources using the available compiler; `npm run build` uses the normal esbuild workflow. Rebuild with `npm run build` after changing any frontend source. The environment used to prepare this edition could not download npm packages, so the normal npm install and full React type check/build need to be verified on your machine. The bundled application was exercised in a browser preview with fixture API responses.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Explore sample vault**. The included fictional documents let you explore the workflow without cloud credentials. For an existing checkout, preserve your current `.env` rather than overwriting it.
 
-### Walk through the product
+Local search uses keywords and synonyms, not live Azure OpenAI. Automatic extraction for arbitrary uploaded files depends on available local extraction tools or configured cloud services; manual review and entry remain available.
+
+## Run with Docker
+
+Build the image from the repository root:
+
+```powershell
+docker build -t contentsvault:v2 .
+docker volume create contentsvault-data
+docker run -d --name contentsvault -p 127.0.0.1:8080:8080 -e VAULT_MODE=local -e VAULT_DATA=/app/data -v contentsvault-data:/app/data contentsvault:v2
+```
+
+Open [http://localhost:8080](http://localhost:8080). The image defaults to cloud mode, overridden here at runtime. The named volume persists accounts, records and original files independently of the container. The runtime uses the non-root `node` account; the updated Dockerfile prepares `/app/data` with appropriate ownership for a fresh named volume.
+
+Check liveness, readiness and logs:
+
+```powershell
+docker logs contentsvault
+Invoke-RestMethod http://localhost:8080/healthz
+Invoke-RestMethod http://localhost:8080/readyz
+```
+
+To stop and remove the container without deleting its data:
+
+```powershell
+docker stop contentsvault
+docker rm contentsvault
+```
+
+Repeat the original `docker run` command with the same volume to restore the stored data. Do not remove the named volume unless you intend to delete its data. Older volumes created with incorrect ownership may require a one-time ownership correction.
+
+## Product walkthrough
 
 1. Start the sample vault. Review the Northline Electronics draft. Compare extracted fields with the original and expand an item's **View source line**. Confirm the draft.
 2. Open **My purchases** to see individual confirmed items. Filter by item name, invoice or merchant, change sort order and date range, and paginate.
@@ -41,43 +92,43 @@ The lockfile retains the original dependency versions. The included prebuilt bun
 
 ```mermaid
 flowchart TD
-    UI[React / TypeScript interface] --> API[Node.js REST API]
-    API --> Auth[Authentication and persistent sessions]
-    API --> Docs[Document service]
-    API --> Jobs[Bounded upload worker]
+    UI["React / TypeScript interface"] --> API["Node.js REST API"]
+    API --> Auth["Authentication and persistent sessions"]
+    API --> Docs["Document service"]
+    API --> Jobs["Bounded upload worker"]
     Jobs --> Docs
-    API --> Search[Retrieval and answer service]
-    Docs --> Store[Storage abstraction]
+    API --> Search["Retrieval and answer service"]
+    Docs --> Store["Storage abstraction"]
     Auth --> Store
     Search --> Store
-    Store --> Local[Atomic local JSON and original files]
-    Store --> Mongo[MongoDB Atlas records / vector index]
-    Store --> Blob[Private Azure Blob Storage]
-    Docs --> DI[Azure Document Intelligence]
-    Docs --> Emb[Azure OpenAI embeddings]
+    Store --> Local["Atomic local JSON and original files"]
+    Store --> Mongo["MongoDB Atlas records / vector index"]
+    Store --> Blob["Private Azure Blob Storage"]
+    Docs --> DI["Azure Document Intelligence"]
+    Docs --> Emb["Azure OpenAI embeddings"]
     Search --> Emb
-    Search --> Chat[Azure OpenAI grounded answers]
+    Search --> Chat["Azure OpenAI grounded answers"]
 ```
 
-The backend is a **modular monolith**, not a microservice deployment. Local and cloud modes use the same API contracts. Both frontend editions use the same functionality, tests and persistence design; only their presentation/navigation and default local port differ.
+The backend is a **modular monolith**, not a microservice deployment. Local and cloud modes use the same API contracts. The React frontend uses a dashboard-oriented layout with dedicated document, purchase and search workspaces.
 
 ## Retrieval-Augmented Generation (RAG)
 
 ```mermaid
 flowchart LR
-    File[Uploaded original] --> Extract[Extract invoice or receipt]
-    Extract --> Draft[Draft with source lines]
-    Draft --> Review[Human correction and confirmation]
-    Review --> Index[Confirmed fields and receipt embedding]
-    Query[User question] --> Lex[Invoice lookup and keyword search]
-    Query --> Vec[Vector similarity search]
+    File["Uploaded original"] --> Extract["Extract invoice or receipt"]
+    Extract --> Draft["Draft with source lines"]
+    Draft --> Review["Human correction and confirmation"]
+    Review --> Index["Confirmed fields and receipt embedding"]
+    Query["User question"] --> Lex["Invoice lookup and keyword search"]
+    Query --> Vec["Vector similarity search"]
     Index --> Lex
     Index --> Vec
-    Lex --> Fuse[Weighted reciprocal-rank candidate fusion]
+    Lex --> Fuse["Weighted reciprocal-rank candidate fusion"]
     Vec --> Fuse
-    Fuse --> Answer[Azure OpenAI structured answer]
-    Answer --> Check[Validate citation keys]
-    Check --> Source[Owner-authorized original and source page]
+    Fuse --> Answer["Azure OpenAI structured answer"]
+    Answer --> Check["Validate citation keys"]
+    Check --> Source["Owner-authorized original and source page"]
 ```
 
 - Cloud embeddings are 1,536-dimensional receipt-level vectors. Candidate fusion combines lexical and semantic ranks, then supplies item-level records to the answer model.
@@ -135,7 +186,7 @@ State-changing requests require the exact configured origin (or the local reques
 5. Install cloud dependencies with `npm install --prefix cloud`. Rebuild the frontend if needed and run `npm start` behind an HTTPS reverse proxy. Alternatively build `docker build -t contentsvault .` and supply the environment at runtime, not at image build time. Example: `docker run --env-file .env -e HOST=0.0.0.0 -e PORT=8080 -p 127.0.0.1:8080:8080 contentsvault` behind your HTTPS proxy.
 6. Verify actual document extraction, embedding/index readiness, owner isolation across two accounts, search citations, editing/deletion, and the fallback path before making a public demo available. Do not use real confidential receipts for a public demo.
 
-## Verification
+## Testing and verification
 
 ```powershell
 npm run check
@@ -144,15 +195,27 @@ npm run build
 npm run eval
 ```
 
-The expanded suite contains **16 tests**: 14 original checks plus regression coverage for uploads, pagination, duplicates, revision history, deletion, persistent sessions, recovery, and AI fallback. The optional local PDF test requires `pdftotext`; it can be skipped on Windows without Poppler installed. All 16 executed successfully in the preparation environment using Node 22.16 with experimental type stripping; the supported project runtime is Node 24.12+. The backend type check passed with the available TypeScript/Node declarations. The 20-case local evaluation passed 20/20 against the included fictional receipt catalog. These are small deterministic synthetic tests, not production usage or real-cloud benchmarks.
+The automated suite contains 16 tests, covering local retrieval, authentication, document review, tenant isolation, persistent originals and sessions, upload jobs, pagination, duplicates, revisions, deletion, Azure field mapping and citation validation. The optional local PDF extraction test requires `pdftotext` (Poppler).
 
-Optional, explicit paid-service comparison of receipt vs item vectors on the fictional samples:
+| Verification | Latest reported local result |
+|---|---|
+| TypeScript checks | Passed |
+| Automated tests | 15 passed, 0 failed, 1 optional test skipped |
+| Frontend production build | Passed |
+| Local retrieval evaluation | Completed (20 synthetic queries) |
+| Docker image build and execution | Passed |
+| Named-volume persistence and fresh-volume permissions | Passed in local testing |
+| Live Azure extraction, Atlas vector search and cloud deployment | Pending |
+
+The retrieval evaluation uses a small fictional receipt catalog, not production traffic. Automated tests use local persistence and mocked cloud responses; they do not establish real-cloud correctness or production performance.
+
+An optional comparison of receipt-level versus item-level embeddings can be run with:
 
 ```powershell
 npm run eval -- --cloud-compare
 ```
 
-Requires Azure embedding configuration; sends sample data only. This comparison was not run in the preparation environment. No live Azure or MongoDB cloud resources, Docker build, production performance/load test, full npm-based frontend build, or public deployment were verified. The browser preview used fixture API responses because direct browser navigation to the local server was blocked; API tests used the real local HTTP server.
+This sends fictional sample data to the configured Azure embedding deployment and may incur charges. The production index remains receipt-level. Live cloud validation is a separate step.
 
 ## Repository structure
 
@@ -182,11 +245,11 @@ tests/                      Original and expanded regression tests
 
 ## Design decisions and limitations
 
-- The existing native Node API and esbuild toolchain are retained rather than introducing unverified new framework dependencies. React components, CSS design tokens and hash routing provide a modular, responsive UI. Express/Fastify, Vite, shadcn/ui, React Router and TanStack Query are not installed in this edition.
+- The native Node HTTP API and esbuild toolchain keep the dependency surface small. React components, CSS design tokens and hash routing provide a modular, responsive UI.
 - Local JSON is a development store, not a multi-process database. Cloud sessions are stored in MongoDB, but rate limits and upload jobs are process-local. A shared rate-limit store, durable job queue and worker recovery remain prerequisites for horizontal scaling.
 - Password recovery uses an explicitly generated single-use code, not email verification or a password-reset email service. Cloud password update and session revocation are separate operations; a robust multi-instance revocation strategy should be added for production.
 - Revision history keeps up to ten previous confirmed field snapshots, not a tamper-proof audit trail. Source highlighting uses the original extracted text and page links rather than precise PDF bounding boxes.
-- Duplicate detection covers new uploads with stored SHA-256 fingerprints; pre-existing V1 records lack hashes until migrated. Deletion hides the record, attempts original-file cleanup, and allows retry if it fails. Blob retention/soft-delete settings and external backups may retain copies.
+- Duplicate detection covers new uploads with stored SHA-256 fingerprints; legacy records without stored hashes require migration. Deletion hides the record, attempts original-file cleanup, and allows retry if it fails. Blob retention/soft-delete settings and external backups may retain copies.
 - File signatures and size limits are checked, but malware scanning, stronger abuse prevention, account verification, privacy/retention policies, backups and operational alerting remain necessary for a real public service.
 - The synchronous document-list endpoint is retained for old-client compatibility. The new UI uses paginated endpoints. Do not treat the original endpoint as an unbounded production-scale listing design.
 - The in-memory upload queue limits active jobs and total queued jobs, but jobs do not survive restarts. A completed original may exist if a client loses the upload response; check the archive before retrying. Cloud storage and database writes are not a single distributed transaction.
@@ -194,4 +257,4 @@ tests/                      Original and expanded regression tests
 
 ## Security
 
-Never commit `.env`, `.vault/`, database connection strings, storage credentials or AI keys. `.env.example` contains placeholders only. Before publishing, review repository history for private receipts and secrets. The previous V1 GitHub workflow has intentionally been omitted; a proper CI/CD pipeline can be added later.
+Never commit `.env`, `.vault/`, database connection strings, storage credentials or AI keys. `.env.example` contains placeholders only. Before publishing, review repository history for private receipts and secrets. A CI/CD workflow is not currently configured; automated checks can be run locally using the commands above.
