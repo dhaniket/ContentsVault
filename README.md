@@ -8,6 +8,17 @@ ContentsVault helps users organise receipts and invoices, verify individual purc
 
 It is designed for personal record keeping, warranty claims, purchase verification and insurance documentation. The application supports a self-contained local mode and an optional cloud mode integrating Azure AI services and MongoDB Atlas.
 
+## Live Interactive Demo
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-ContentsVault-2563EB?style=for-the-badge)](https://dhaniket.github.io/ContentsVault/)
+
+Explore ContentsVault using an interactive Sample Vault with synthetic
+receipts, purchase records, search, document previews and simulated AI answers.
+
+No registration or API credentials required.
+
+The complete Azure-powered application is available through Docker Compose.
+
 ## Key features
 
 - **Document workspace:** responsive dashboard, drag-and-drop upload, document preview, background processing and status tracking.
