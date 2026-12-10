@@ -1,1 +1,1 @@
-export const edition: 'dashboard' | 'studio' = 'dashboard';
+export const edition: "dashboard" | "studio" = "dashboard";

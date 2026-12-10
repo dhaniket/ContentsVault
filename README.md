@@ -21,16 +21,16 @@ It is designed for personal record keeping, warranty claims, purchase verificati
 
 ## Technology stack
 
-| Layer | Technologies |
-|---|---|
-| Frontend | React, TypeScript, CSS, hash-based navigation |
-| Backend | Node.js 24, TypeScript, native HTTP REST API |
-| Local persistence | JSON snapshots and original document files |
-| Cloud persistence | MongoDB Atlas, Azure Blob Storage |
-| Document extraction | Azure Document Intelligence; optional local PDF/OCR tools |
-| AI and retrieval | Azure OpenAI, 1,536-dimensional embeddings, Atlas Vector Search, hybrid ranking |
-| Build and quality | esbuild, TypeScript compiler, Node.js test runner |
-| Packaging | Multi-stage Docker build, non-root runtime |
+| Layer               | Technologies                                                                    |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Frontend            | React, TypeScript, CSS, hash-based navigation                                   |
+| Backend             | Node.js 24, TypeScript, native HTTP REST API                                    |
+| Local persistence   | JSON snapshots and original document files                                      |
+| Cloud persistence   | MongoDB Atlas, Azure Blob Storage                                               |
+| Document extraction | Azure Document Intelligence; optional local PDF/OCR tools                       |
+| AI and retrieval    | Azure OpenAI, 1,536-dimensional embeddings, Atlas Vector Search, hybrid ranking |
+| Build and quality   | esbuild, TypeScript compiler, Node.js test runner                               |
+| Packaging           | Multi-stage Docker build, non-root runtime                                      |
 
 ## Quick start
 
@@ -140,40 +140,40 @@ flowchart LR
 
 ## Feature coverage
 
-| Area | Local | Cloud |
-|---|---|---|
-| Document extraction | Bundled sample transcriptions, optional Poppler/Tesseract, manual entry fallback | Azure Document Intelligence receipt/invoice models |
-| Original storage | Private local `.vault/originals` | Private Azure Blob container |
-| Record storage | Atomic JSON snapshots, one server process | MongoDB Atlas |
-| Search | Keyword, invoice number and synonym matching | Exact/text search, vector retrieval, RAG, citation validation, labelled fallback |
-| Review and edit | Drafts, source lines/pages, versioned confirmation and bounded revisions | Same workflow plus receipt re-embedding on save |
-| Account access | Scrypt passwords, hashed persistent sessions, single-use recovery codes | Same concepts with MongoDB-backed session expiration |
-| Upload management | Background status polling, duplicate SHA-256 checks | Same, plus cloud extraction |
-| Document management | Server pagination, search/sort/date/status filters, item archive, deletion | Same with owner-scoped database queries |
+| Area                | Local                                                                            | Cloud                                                                            |
+| ------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Document extraction | Bundled sample transcriptions, optional Poppler/Tesseract, manual entry fallback | Azure Document Intelligence receipt/invoice models                               |
+| Original storage    | Private local `.vault/originals`                                                 | Private Azure Blob container                                                     |
+| Record storage      | Atomic JSON snapshots, one server process                                        | MongoDB Atlas                                                                    |
+| Search              | Keyword, invoice number and synonym matching                                     | Exact/text search, vector retrieval, RAG, citation validation, labelled fallback |
+| Review and edit     | Drafts, source lines/pages, versioned confirmation and bounded revisions         | Same workflow plus receipt re-embedding on save                                  |
+| Account access      | Scrypt passwords, hashed persistent sessions, single-use recovery codes          | Same concepts with MongoDB-backed session expiration                             |
+| Upload management   | Background status polling, duplicate SHA-256 checks                              | Same, plus cloud extraction                                                      |
+| Document management | Server pagination, search/sort/date/status filters, item archive, deletion       | Same with owner-scoped database queries                                          |
 
 ## API overview
 
 The existing synchronous API is preserved for compatibility. The redesigned UI uses the paginated and background endpoints.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/healthz` | Process liveness |
-| GET | `/readyz` | Check local store access or database/blob connectivity |
-| GET | `/api/session` | Authentication and environment state |
-| POST | `/api/register`, `/api/login`, `/api/logout` | Account and session operations |
-| POST | `/api/demo` | Sample vault in local mode only |
-| POST | `/api/recovery-code`, `/api/recover` | Create/use one-time account recovery code |
-| GET | `/api/overview` | Counts, recent records, pending review and cleanup |
-| GET | `/api/documents?page=1&size=12` | Paginated archive; optional `q`, `status`, `sort`, `from`, `to` |
-| GET | `/api/purchases?page=1&size=12` | Paginated verified line items |
-| POST | `/api/uploads?kind=invoice&name=invoice.pdf` | Submit raw bytes; returns 202 and job ID |
-| GET | `/api/uploads/:id` | Owner-scoped upload job status |
-| GET | `/api/documents/:id` | Full document details |
-| GET | `/api/documents/:id/original` | Authorized original bytes |
-| POST | `/api/documents/:id/confirm` | Confirm draft with expected version |
-| POST | `/api/documents/:id/edit` | Revise confirmed document with expected version |
-| POST | `/api/documents/:id/delete` | Delete by expected version; retry pending cleanup |
-| POST | `/api/search` | Retrieve evidence for a question |
+| Method | Path                                         | Purpose                                                         |
+| ------ | -------------------------------------------- | --------------------------------------------------------------- |
+| GET    | `/healthz`                                   | Process liveness                                                |
+| GET    | `/readyz`                                    | Check local store access or database/blob connectivity          |
+| GET    | `/api/session`                               | Authentication and environment state                            |
+| POST   | `/api/register`, `/api/login`, `/api/logout` | Account and session operations                                  |
+| POST   | `/api/demo`                                  | Sample vault in local mode only                                 |
+| POST   | `/api/recovery-code`, `/api/recover`         | Create/use one-time account recovery code                       |
+| GET    | `/api/overview`                              | Counts, recent records, pending review and cleanup              |
+| GET    | `/api/documents?page=1&size=12`              | Paginated archive; optional `q`, `status`, `sort`, `from`, `to` |
+| GET    | `/api/purchases?page=1&size=12`              | Paginated verified line items                                   |
+| POST   | `/api/uploads?kind=invoice&name=invoice.pdf` | Submit raw bytes; returns 202 and job ID                        |
+| GET    | `/api/uploads/:id`                           | Owner-scoped upload job status                                  |
+| GET    | `/api/documents/:id`                         | Full document details                                           |
+| GET    | `/api/documents/:id/original`                | Authorized original bytes                                       |
+| POST   | `/api/documents/:id/confirm`                 | Confirm draft with expected version                             |
+| POST   | `/api/documents/:id/edit`                    | Revise confirmed document with expected version                 |
+| POST   | `/api/documents/:id/delete`                  | Delete by expected version; retry pending cleanup               |
+| POST   | `/api/search`                                | Retrieve evidence for a question                                |
 
 State-changing requests require the exact configured origin (or the local request host in local mode). Session cookies are HttpOnly and SameSite=Strict, with Secure enabled in cloud mode.
 
@@ -301,17 +301,17 @@ npm run eval
 
 The automated suite contains 16 tests, covering local retrieval, authentication, document review, tenant isolation, persistent originals and sessions, upload jobs, pagination, duplicates, revisions, deletion, Azure field mapping and citation validation. The optional local PDF extraction test requires `pdftotext` (Poppler).
 
-| Verification | Latest reported local result |
-|---|---|
-| TypeScript checks | Passed |
-| Automated tests | 15 passed, 0 failed, 1 optional test skipped |
-| Frontend production build | Passed |
-| Local retrieval evaluation | Completed (20 synthetic queries) |
-| Docker image build and execution | Passed |
-| Named-volume persistence and fresh-volume permissions | Passed in local testing |
-| Local HTTPS / Caddy setup | Configured; HTTPS connection observed |
+| Verification                                                            | Latest reported local result                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| TypeScript checks                                                       | Passed                                                                 |
+| Automated tests                                                         | 15 passed, 0 failed, 1 optional test skipped                           |
+| Frontend production build                                               | Passed                                                                 |
+| Local retrieval evaluation                                              | Completed (20 synthetic queries)                                       |
+| Docker image build and execution                                        | Passed                                                                 |
+| Named-volume persistence and fresh-volume permissions                   | Passed in local testing                                                |
+| Local HTTPS / Caddy setup                                               | Configured; HTTPS connection observed                                  |
 | Live Azure extraction, Blob persistence, Atlas vector retrieval and RAG | Manual verification steps provided; detailed live results not recorded |
-| Public cloud application deployment | Not planned; local Docker demo |
+| Public cloud application deployment                                     | Not planned; local Docker demo                                         |
 
 The retrieval evaluation uses a small fictional receipt catalog, not production traffic. Automated tests use local persistence and mocked cloud responses; they do not establish real-cloud correctness or production performance.
 
